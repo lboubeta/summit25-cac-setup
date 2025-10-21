@@ -1,0 +1,6 @@
+context
+export
+*.log
+.ansible
+.vscode
+aap-export.yml

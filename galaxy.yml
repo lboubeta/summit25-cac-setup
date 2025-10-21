@@ -1,0 +1,15 @@
+server_list:
+  - galaxy
+  - validated
+  - published
+
+servers:
+  validated:
+    url: https://console.redhat.com/api/automation-hub/content/validated/
+    token: <your_validated_token_here>
+  published:
+    url: https://console.redhat.com/api/automation-hub/content/published/
+    token: <your_published_token_here>
+  galaxy:
+    url: https://galaxy.ansible.com/
+    token: <your_galaxy_token_here>

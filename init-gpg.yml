@@ -1,0 +1,66 @@
+---
+- name: Generar clave GPG automáticamente
+  hosts: localhost
+  gather_facts: false
+  vars:
+    gpg_home: "/home/runner/gpg"
+    gpg_batch_file: "/home/runner/gpg/gpg_batch.cfg"
+
+  tasks:
+    - name: Crear directorio GPG
+      ansible.builtin.file:
+        path: "{{ gpg_home }}"
+        state: directory
+        mode: "0755"
+
+    - name: Crear archivo de configuración batch
+      ansible.builtin.copy:
+        dest: "{{ gpg_batch_file }}"
+        mode: "0600"
+        content: |
+          %echo Generando clave GPG
+          Key-Type: "RSA"
+          Key-Length: "4096"
+          Subkey-Type: "RSA"
+          Subkey-Length: "4096"
+          Name-Real: "Ansible Example"
+          Name-Comment: "Ansible key example"
+          Name-Email: "ansible@example.com"
+          Expire-Date: "2y"
+          %no-protection
+          %commit
+          %echo Clave creada correctamente
+
+    - name: Generar clave GPG
+      ansible.builtin.command:
+        cmd: "gpg --batch --gen-key {{ gpg_batch_file }}"
+        creates: "{{ gpg_home }}/pubring.kbx"
+      environment:
+        GNUPGHOME: "{{ gpg_home }}"
+
+    - name: Obtener fingerprint principal
+      ansible.builtin.shell: |
+        gpg --homedir {{ gpg_home }} --list-keys --with-colons | \
+        awk -F: '$1=="pub" {getline; if ($1=="fpr") print $10}'
+      register: gpg_fingerprint
+      changed_when: false
+
+    - name: Exportar la clave pública
+      ansible.builtin.command:
+        cmd: "gpg --armor --export {{ gpg_fingerprint.stdout }} > {{ gpg_home }}/public_key.asc"
+      environment:
+        GNUPGHOME: "{{ gpg_home }}"
+      register: public_key
+
+    - name: Copiar a fichero temporal la clave pública
+      ansible.builtin.copy:
+        dest: "{{ gpg_home }}/public_key.asc"
+        mode: "0644"
+        content: "{{ public_key.stdout }}"
+
+    - name: Dar permisos al directorio GPG
+      ansible.builtin.file:
+        path: "{{ gpg_home }}"
+        state: directory
+        mode: "0777"
+        recurse: true

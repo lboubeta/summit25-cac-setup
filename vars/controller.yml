@@ -1,0 +1,330 @@
+---
+
+# Projects, Inventories, Inventory Sources, Labels, Credentials, Execution Environments, Job Templates, Workflow Job Templates
+
+rh_certified_token: "<your_published_token_here>" # Replace with your actual Red Hat Certified token
+
+slack_token: "<your_slack_token_here>" # Replace with your actual Slack token
+
+### ROLES ###
+
+controller_roles:
+  - role: member
+    users:
+      - "infra"
+      - "operator"
+    target_team: "Operators"
+  - role: member
+    users:
+      - "alice"
+      - "bob"
+    target_team: "Developers"
+  - role: admin
+    users:
+      - "admin"
+      - "infra"
+    target_team: "Admins"
+  - roles:
+      - execute
+      - read
+    job_template: "[DEV] Create Git Project"
+    team: "Developers"
+
+### NOTIFICATIONS ###
+
+controller_notifications:
+  - name: Slack Summit
+    description: Notify Slack channel of job status
+    notification_type: slack
+    organization: CaC
+    notification_configuration:
+      token: "{{ slack_token }}"
+      channels:
+        - "<your_slack_channel_here>"
+      icon_url: "https://avatars.githubusercontent.com/u/1561955?s=200&v=4"
+    notification_level: success
+
+### PROJECT ###
+
+controller_projects:
+  - name: Summit25 CICD Project
+    organization: CaC
+    description: Project for managing CaC controller configurations
+    scm_branch: main
+    scm_clean: 'no'
+    scm_update_on_launch: 'no'
+    scm_type: git
+    scm_url: <your_git_repo_here> # Replace with your actual Git repository URL
+
+### INVENTORY ###
+
+controller_inventories:
+  - name: Config as Code Inventory
+    organization: CaC
+    description: Inventory for Summit 2025
+  - name: Default Summit Connect Inventory
+    organization: Summit25
+    description: Default inventory for Summit Connect demo
+
+### HOSTS ###
+
+controller_hosts:
+  - name: localhost
+    inventory: Default Summit Connect Inventory
+    description: Localhost for testing purposes
+    enabled: true
+    variables:
+      ansible_connection: local
+  - name: localhost
+    inventory: Config as Code Inventory
+    description: Localhost for testing purposes
+    enabled: true
+    variables:
+      ansible_connection: local
+
+### INVENTORY SOURCES ###
+
+### LABELS ###
+
+controller_labels:
+  - name: cac
+    organization: CaC
+  - name: summit
+    organization: Summit25
+
+### CREDENTIALS ###
+
+controller_credentials:
+  - name: Linux Credential
+    description: Credential for Linux hosts
+    organization: CaC
+    credential_type: Machine
+    inputs:
+      username: root
+      password: "admin123!" # This is just an example, use vault or other secure methods in production
+  - name: "Red Hat Published"
+    description: "Red Hat Published Galaxy Credential"
+    credential_type: "Ansible Galaxy/Automation Hub API Token"
+    organization: CaC
+    inputs:
+      url: https://console.redhat.com/api/automation-hub/content/published/
+      auth_url: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+      token: "{{ rh_certified_token }}"
+  - name: "Red Hat Verified"
+    description: "Red Hat Verified Galaxy Credential"
+    credential_type: "Ansible Galaxy/Automation Hub API Token"
+    organization: CaC
+    inputs:
+      url: https://console.redhat.com/api/automation-hub/content/verified/
+      auth_url: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+      token: "{{ rh_certified_token }}"
+  - name: "GitHub PAT"
+    description: "GitHub Personal Access Token"
+    organization: CaC
+    credential_type: "GitHub Personal Access Token"
+    inputs:
+      token: <your_github_pat_here> # Replace with your actual GitHub PAT
+
+
+### EXECUTION ENVIRONMENT ###
+
+controller_execution_environments:
+  - name: CaC EE
+    # organization: CaC
+    image: <your_ee_image_here> # Replace with your actual EE image
+
+
+### JOB TEMPLATES ###
+
+controller_templates:
+  ### 1. Job Template ###
+  - name: "[DEV] Create Git Project"
+    description: Job template to create Git project
+    job_type: run
+    inventory: Default Summit Connect Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/init-git-repo.yml
+    credential: Linux Credential
+    organization: CaC
+    allow_simultaneous: true
+    notification_templates_success:
+      - Slack Summit
+    labels:
+      - CaC
+    survey_enabled: true
+    survey_spec:
+      name: New Project Name
+      description: Name of the new AAP project to create
+      spec:
+        - question_name: New Project Name
+          question_description: Enter the name for the new AAP project
+          required: true
+          type: text
+          max: 50
+          variable: new_repo_name
+          default: "New_AAP_Project"
+          new_question: true
+        - question_name: New Project Description
+          question_description: Enter a description for the new AAP project
+          required: false
+          type: text
+          max: 100
+          variable: new_repo_description
+          default: "Repository for new AAP project"
+          new_question: true
+
+  ### 2. Job Template ###
+  - name: "[TEST] Ansible Lint"
+    description: Job template to run ansible-lint on playbooks
+    job_type: run
+    inventory: Config as Code Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/run_ansible_lint.yml
+    credentials:
+      - Linux Credential
+    execution_environment: CaC EE
+    organization: CaC
+    labels:
+      - CaC
+    survey_enabled: true
+    survey_spec:
+      name: Git Repository URL
+      description: URL of the Git repository containing Ansible playbooks
+      spec:
+        - question_name: Git Repository URL
+          question_description: Enter the URL of the Git repository to lint
+          required: true
+          type: text
+          max: 200
+          variable: git_repo_url
+          default: <your_git_repo_here> # Replace with your actual Git repository URL
+
+  ### 2. Job Template ###
+  - name: "[TEST] Yaml Lint"
+    description: Job template to run yamllint on playbooks
+    job_type: run
+    inventory: Config as Code Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/run_yamllint.yml
+    credentials:
+      - Linux Credential
+    execution_environment: CaC EE
+    organization: CaC
+    labels:
+      - CaC
+    survey_enabled: true
+    survey_spec:
+      name: Git Repository URL
+      description: URL of the Git repository containing Ansible playbooks
+      spec:
+        - question_name: Git Repository URL
+          question_description: Enter the URL of the Git repository to lint
+          required: true
+          type: text
+          max: 200
+          variable: git_repo_url
+          default: <your_git_repo_here>   # Replace with your actual Git repository URL
+
+  ### 3. Job Template ###
+  - name: "[TEST] Run Molecule Tests"
+    description: Job template to run molecule tests on roles
+    job_type: run
+    inventory: Config as Code Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/run_molecule_tests.yml
+    credentials:
+      - Linux Credential
+    execution_environment: CaC EE
+    organization: CaC
+    labels:
+      - CaC
+    survey_enabled: false
+
+  ### 4. Sign content ###
+  - name: "[SIGN] Ansible Navigator Sign Content"
+    description: Job template to sign content using Red Hat's content signing service
+    job_type: run
+    inventory: Config as Code Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/sign_content.yml
+    credentials:
+      - Linux Credential
+    organization: CaC
+    labels:
+      - CaC
+
+  ### 5. Deploy AAP configurations ###
+  - name: "[DEPLOY] AAP Template Deployment"
+    description: Job template to deploy AAP configurations
+    job_type: run
+    inventory: Config as Code Inventory
+    project: Summit25 CICD Project
+    playbook: ansible/deploy_aap_config.yml
+    credentials:
+      - Linux Credential
+    organization: CaC
+    labels:
+      - CaC
+
+### WORKFLOW JOB TEMPLATES ###
+
+controller_workflows:
+  - name: New Template Workflow
+    description: Workflow to manage full test and deployment cycle for AAP configurations
+    organization: CaC
+    labels:
+      - CaC
+    webhook_service: github
+    webhook_credential: GitHub PAT
+    workflow_nodes:
+      - identifier: "Ansible Lint"
+        unified_job_template:
+          name: "[TEST] Ansible Lint"
+          type: job_template
+          organization:
+            name: CaC
+        related:
+          success_nodes:
+            - workflow_job_template:
+              identifier: Molecule
+
+      - identifier: "Yaml Lint"
+        unified_job_template:
+          name: "[TEST] Yaml Lint"
+          type: job_template
+          organization:
+            name: CaC
+        related:
+          success_nodes:
+            - workflow_job_template:
+              identifier: Molecule
+
+      - identifier: "Molecule"
+        unified_job_template:
+          name: "[TEST] Run Molecule Tests"
+          type: job_template
+          organization:
+            name: CaC
+        all_parents_must_converge: true
+        related:
+          success_nodes:
+            - workflow_job_template:
+              identifier: Sign Content
+
+      - identifier: "Sign Content"
+        unified_job_template:
+          name: "[SIGN] Ansible Navigator Sign Content"
+          type: job_template
+          organization:
+            name: CaC
+        related:
+          success_nodes:
+            - workflow_job_template:
+              identifier: Deploy AAP Configurations
+
+      - identifier: "Deploy AAP Configurations"
+        unified_job_template:
+          name: "[DEPLOY] AAP Template Deployment"
+          type: job_template
+          organization:
+            name: CaC

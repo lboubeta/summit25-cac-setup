@@ -1,0 +1,76 @@
+---
+
+# aap_hostname: https://summit25-aap.apps.cluster-bktlg.dynamic.redhatworkshops.io/
+aap_hostname: https://summit25-aap.apps.cluster-bktlg.dynamic.redhatworkshops.io
+aap_validate_certs: false
+aap_username: admin
+aap_password: "admin123!"
+users_default_password: "admin123!"
+
+
+automation_hub_list:
+  - name: published
+    url: https://console.redhat.com/api/automation-hub/content/published/
+    auth_url: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+    token: "{{ rh_certified_token }}"
+  - name: verified
+    url: https://console.redhat.com/api/automation-hub/content/verified/
+    auth_url: https://sso.redhat.com/auth/realms/redhat-external/protocol/openid-connect/token
+    token: "{{ rh_certified_token }}"
+
+aap_organizations:
+  - name: Default
+    description: This is the Default Organization
+  - name: CaC
+    description: This is the CaC Organization
+    max_hosts: 10
+    default_environment: CaC EE
+    galaxy_credentials:
+      - "Ansible Galaxy"
+      - "Red Hat Published"
+      - "Red Hat Verified"
+  - name: Summit25
+    description: This is the Summit25 Organization
+    max_hosts: 10
+    default_environment: CaC EE
+    galaxy_credentials:
+      - "Ansible Galaxy"
+      - "Red Hat Published"
+      - "Red Hat Verified"
+
+aap_user_accounts:
+  - username: "infra"
+    password: "{{ users_default_password }}"
+    first_name: "Infra"
+    last_name: "User"
+    email: "infra@example.com"
+    organization: "Default"
+  - username: "operator"
+    password: "{{ users_default_password }}"
+    first_name: "Operator"
+    last_name: "User"
+    email: "operator@example.com"
+    organization: "CaC"
+  - username: "alice"
+    password: "{{ users_default_password }}"
+    first_name: "Alice"
+    last_name: "Doe"
+    email: "alice@example.com"
+    organization: "Summit25"
+  - username: "bob"
+    password: "{{ users_default_password }}"
+    first_name: "Bob"
+    last_name: "Smith"
+    email: "bob@example.com"
+    organization: "Summit25"
+
+aap_teams:
+  - name: "Admins"
+    description: "Admin Users Team"
+    organization: "Default"
+  - name: "Operators"
+    description: "Operator Users Team"
+    organization: "CaC"
+  - name: "Developers"
+    description: "Developer Users Team"
+    organization: "Summit25"
